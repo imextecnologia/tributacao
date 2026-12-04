@@ -38,6 +38,8 @@ if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;})();
 .ref strong{font-size:15px}
 #ref{display:inline-block;min-width:10.5em}
 .ref .btn-top{height:34px}
+.hist{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.hist select{width:auto;height:34px;padding:0 30px 0 10px;font-size:14px;font-weight:500}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .chips a{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line);border-radius:99px;color:var(--fg);text-decoration:none;font-size:13px;font-weight:500;background:var(--card)}
 .chips a:hover{border-color:var(--acc);color:var(--acc)}
@@ -124,8 +126,7 @@ if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;})();
   <div class="ref">
     <strong>Referência: <span id="ref">carregando…</span></strong>
     <a class="btn-top" id="pdfLink" href="https://www.fecombustiveis.org.br/tributacao" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg><span class="txt">Baixar PDF da Fecombustíveis</span></a>
-    <label id="histWrap" hidden style="display:inline-flex;align-items:center;gap:8px;font-size:13px">Histórico
-      <select id="hist" style="width:auto;padding:6px 10px"></select></label>
+    <div id="histWrap" class="hist" hidden><span>Histórico:</span><select id="hist" aria-label="Histórico de meses"></select></div>
   </div>
   <div id="histAviso" class="msg warn" hidden style="margin-top:12px">Você está vendo um mês anterior. <a href="#" onclick="location.hash='';return false">Voltar ao atual</a></div>
   <div id="erro"></div>
