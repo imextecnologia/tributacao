@@ -15,7 +15,7 @@ const trocas=[
   ['<script src="tema.js"></script>',`<script>\n${js}\n</script>`],
   ['src="imex-rodape.svg"',`src="data:image/svg+xml,${svg}"`]
 ];
-for(const arq of ["index.html","tributos.html"]){
+for(const arq of ["gerar.html","tributos.html"]){
   let s=ler(arq);
   for(const [de,para] of trocas){
     if(!s.includes(de))throw new Error(`${arq}: não encontrado ${de}`);

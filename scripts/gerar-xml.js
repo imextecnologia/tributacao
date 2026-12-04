@@ -1,5 +1,5 @@
 // Gera o XML TransparenciaTributos do PDF novo da Fecombustíveis, como o Passo 1–3 do site, sem revisão humana:
-// 1) lê o PDF com o Gemini (mesmo prompt, produtos e UFs do index.html);
+// 1) lê o PDF com o Gemini (mesmo prompt, produtos e UFs do gerar.html);
 // 2) usa como base o XML mais recente de xml/ anterior à data do PDF;
 // 3) todas as vigências (blocos <tributos>) do XML base são mantidas; para cada combustível que mudou, a vigência anterior
 //    termina no dia anterior e uma vigência nova vai até 2050-01-01 (igual à anterior = não cria bloco);
@@ -14,8 +14,8 @@ const raiz=path.join(__dirname,"..");
 const FIM="2050-01-01";
 
 // constantes do site: uma fonte só para o prompt, os produtos e as UFs
-const site=fs.readFileSync(path.join(raiz,"index.html"),"utf8");
-const pegar=nome=>{const m=site.match(new RegExp(`const ${nome}=([\\s\\S]*?);\\n`));if(!m)throw new Error(`index.html: ${nome} não encontrado`);
+const site=fs.readFileSync(path.join(raiz,"gerar.html"),"utf8");
+const pegar=nome=>{const m=site.match(new RegExp(`const ${nome}=([\\s\\S]*?);\\n`));if(!m)throw new Error(`gerar.html: ${nome} não encontrado`);
   return Function(`"use strict";return (${m[1]})`)();};
 const UFS=pegar("UFS"),PRODUTOS=pegar("PRODUTOS"),PROMPT=pegar("PROMPT"),FALLBACKS=pegar("FALLBACKS");
 

@@ -32,7 +32,7 @@ jobs:
           if [ -z "$GEMINI_API_KEY" ]; then
             echo "::warning::Secret GEMINI_API_KEY não configurado; o site vai pedir a chave no navegador."
           else
-            sed -i "s|__GEMINI_API_KEY__|${GEMINI_API_KEY}|" index.html
+            sed -i "s|__GEMINI_API_KEY__|${GEMINI_API_KEY}|" gerar.html
           fi
 
       - name: Listar arquivos de pdf/ e xml/
@@ -45,7 +45,7 @@ jobs:
       - name: Montar site
         run: |
           mkdir -p _site pdf xml
-          cp -r index.html tributos.html site.css tema.js arquivos.json painel.json logo.svg imex-rodape.svg og-image.png sitemap.xml favicon.ico favicon-32.png apple-touch-icon.png .nojekyll exemplos pdf xml _site/
+          cp -r index.html gerar.html tributos.html site.css tema.js arquivos.json painel.json logo.svg imex-rodape.svg og-image.png sitemap.xml favicon.ico favicon-32.png apple-touch-icon.png .nojekyll exemplos pdf xml _site/
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

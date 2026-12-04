@@ -3,7 +3,7 @@
 Site estático (GitHub Pages) que gera todo mês o XML `TransparenciaTributos` a partir do PDF
 "Carga tributária estadual" da [Fecombustíveis](https://www.fecombustiveis.org.br/tributacao).
 
-**Site:** https://imextecnologia.github.io/tributacao/ · **Tributos por estado:** https://imextecnologia.github.io/tributacao/tributos.html
+**Site:** https://imextecnologia.github.io/tributacao/ · **Gerador do XML:** https://imextecnologia.github.io/tributacao/gerar.html · **Tributos por estado:** https://imextecnologia.github.io/tributacao/tributos.html
 
 ## Como funciona
 
@@ -55,7 +55,8 @@ Ela se atualiza sozinha: basta colocar o XML do mês novo em `xml/`.
 
 | Caminho | Conteúdo |
 |---|---|
-| `index.html` | Gerador do XML (página principal) |
+| `gerar.html` | Gerador do XML |
+| `index.html` | Redireciona a raiz do site para `tributos.html` |
 | `tributos.html` | Tabela pública de tributos por estado, montada a partir do XML mais recente de `xml/` |
 | `site.css`, `tema.js` | Estilo e seletor de tema (claro/escuro/sistema) compartilhados pelas páginas |
 | `pdf/` | PDFs da Fecombustíveis (baixados pela busca automática) |
@@ -77,7 +78,7 @@ Ela se atualiza sozinha: basta colocar o XML do mês novo em `xml/`.
 2. No GitHub: **Settings → Secrets and variables → Actions → New repository secret**, nome `GEMINI_API_KEY`.
 3. Rode o workflow de publicação de novo (*Actions → Publicar no GitHub Pages → Run workflow*).
 
-> **Atenção:** a chave é gravada no `index.html` publicado e fica visível no código-fonte do site.
+> **Atenção:** a chave é gravada no `gerar.html` publicado e fica visível no código-fonte do site.
 > Restrinja-a em [console.cloud.google.com/apis/credentials](https://console.cloud.google.com/apis/credentials):
 > *Referenciadores HTTP* = `https://imextecnologia.github.io/*` e *Restrições de API* = Generative Language API.
 
@@ -89,7 +90,7 @@ Ela se atualiza sozinha: basta colocar o XML do mês novo em `xml/`.
 
 **Settings → Pages → Build and deployment → Source: GitHub Actions.**
 
-A cada push na `main`, o workflow `pages.yml` gera a lista de arquivos, grava a chave no `index.html` e publica o site.
+A cada push na `main`, o workflow `pages.yml` gera a lista de arquivos, grava a chave no `gerar.html` e publica o site.
 
 ### Busca automática do PDF
 
@@ -139,5 +140,5 @@ npx http-server -p 5500 -c-1
 | Diesel S-10 | 820101033, 820101034 |
 | GNV | 220101005, 220101006 |
 
-Para incluir outro produto, edite a constante `PRODUTOS` em `index.html`. Combustíveis com códigos não mapeados
+Para incluir outro produto, edite a constante `PRODUTOS` em `gerar.html`. Combustíveis com códigos não mapeados
 são mantidos no XML sem alteração.
