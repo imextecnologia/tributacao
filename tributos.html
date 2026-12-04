@@ -36,7 +36,6 @@ if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;})();
 :root[data-theme=dark]{--die:#4f63d8;--eta:#1d7f45;--tb-head:#2c4a62;--tb-uf:#1a2433;--tb-total:#4a4413;--tb-total-fg:#fff3a0}
 .ref{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:4px}
 .ref strong{font-size:15px}
-#ref{display:inline-block;min-width:10.5em}
 .ref .btn-top{height:34px}
 #hist{width:auto;height:34px;padding:0 30px 0 10px;font-size:14px;font-weight:500}
 .hist-aviso{font-size:13px;color:#8a5a00;background:#fff4d6;border:1px solid #f0d28a;border-radius:8px;padding:6px 12px}
@@ -128,9 +127,9 @@ if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;})();
   </div></div>
   <div class="ref">
     <strong>Referência:</strong>
-    <select id="hist" aria-label="Referência (histórico de meses)"><option>carregando…</option></select><span id="ref" hidden></span>
-    <a class="btn-top" id="pdfLink" href="https://www.fecombustiveis.org.br/tributacao" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg><span class="txt">Baixar PDF da Fecombustíveis</span></a>
+    <select id="hist" aria-label="Referência (histórico de meses)"><option>carregando…</option></select>
     <span id="histAviso" class="hist-aviso" hidden>Você está vendo um mês anterior. <a href="#" onclick="location.hash='';return false">Voltar ao atual</a></span>
+    <a class="btn-top" id="pdfLink" href="https://www.fecombustiveis.org.br/tributacao" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg><span class="txt">Baixar PDF da Fecombustíveis</span></a>
   </div>
   <div id="erro"></div>
   <nav class="chips" id="chips" aria-label="Combustíveis"></nav>
@@ -277,7 +276,6 @@ async function carregar(xml){
     const doc=new DOMParser().parseFromString(t,"application/xml");
     if(doc.getElementsByTagName("parsererror").length)throw new Error("XML inválido: "+xml.nome);
     const [a,m,d]=xml.ref.split("-");
-    $("ref").textContent=`${d} ${MESES[+m-1]} de ${a}`;
     document.title=`Tributos dos Combustíveis por Estado – ${MESES[+m-1]}/${a} | Imex`;
     // PDF mais recente até a data do XML (o XML pode ser uma atualização no meio do mês, sem PDF próprio)
     const pdf=(LISTA.pdf||[]).map(x=>({...x,ref:dataDoPdf(x.nome)})).filter(x=>x.ref&&x.ref<=xml.ref).sort((a,b)=>b.ref.localeCompare(a.ref))[0];
@@ -291,7 +289,7 @@ async function carregar(xml){
     $("tabelas").innerHTML=lista.map(p=>tabela(p,out[p.k],msgs[p.k]||[])).join("");
     $("hist").value=xml.nome;ATUAL=xml;
   }catch(e){
-    $("ref").textContent="—";$("chips").innerHTML="";$("tabelas").innerHTML="";
+    $("chips").innerHTML="";$("tabelas").innerHTML="";
     $("erro").innerHTML=`<div class="msg bad"></div>`;$("erro").firstChild.textContent="Não foi possível carregar os dados: "+e.message;
   }
 }
@@ -309,7 +307,7 @@ const doHash=()=>{const h=location.hash.slice(1);return LISTA.xml.find(x=>x.ref.
     addEventListener("hashchange",()=>{const x=doHash();if(x!==ATUAL)carregar(x);});
     await carregar(doHash());
   }catch(e){
-    $("ref").textContent="—";$("chips").innerHTML="";$("tabelas").innerHTML="";
+    $("chips").innerHTML="";$("tabelas").innerHTML="";
     $("erro").innerHTML=`<div class="msg bad"></div>`;$("erro").firstChild.textContent="Não foi possível carregar os dados: "+e.message;
   }
 })();
