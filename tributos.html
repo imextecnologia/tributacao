@@ -38,8 +38,11 @@ if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;})();
 .ref strong{font-size:15px}
 #ref{display:inline-block;min-width:10.5em}
 .ref .btn-top{height:34px}
-.hist{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
-.hist select{width:auto;height:34px;padding:0 30px 0 10px;font-size:14px;font-weight:500}
+#hist{width:auto;height:34px;padding:0 30px 0 10px;font-size:14px;font-weight:500}
+.hist-aviso{font-size:13px;color:#8a5a00;background:#fff4d6;border:1px solid #f0d28a;border-radius:8px;padding:6px 12px}
+.hist-aviso[hidden]{display:none}
+:root[data-theme=dark] .hist-aviso{color:#ffd98a;background:#3a2f12;border-color:#6b5420}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .hist-aviso{color:#ffd98a;background:#3a2f12;border-color:#6b5420}}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .chips a{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line);border-radius:99px;color:var(--fg);text-decoration:none;font-size:13px;font-weight:500;background:var(--card)}
 .chips a:hover{border-color:var(--acc);color:var(--acc)}
@@ -124,11 +127,11 @@ if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;})();
     <p>Tributos federais (PIS/COFINS e CIDE) e estaduais (ICMS) por litro, conforme a tabela de carga tributária da Fecombustíveis.</p>
   </div></div>
   <div class="ref">
-    <strong>Referência: <span id="ref">carregando…</span></strong>
+    <strong>Referência:</strong>
+    <select id="hist" aria-label="Referência (histórico de meses)"><option>carregando…</option></select><span id="ref" hidden></span>
     <a class="btn-top" id="pdfLink" href="https://www.fecombustiveis.org.br/tributacao" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg><span class="txt">Baixar PDF da Fecombustíveis</span></a>
-    <div id="histWrap" class="hist" hidden><span>Histórico:</span><select id="hist" aria-label="Histórico de meses"></select></div>
+    <span id="histAviso" class="hist-aviso" hidden>Você está vendo um mês anterior. <a href="#" onclick="location.hash='';return false">Voltar ao atual</a></span>
   </div>
-  <div id="histAviso" class="msg warn" hidden style="margin-top:12px">Você está vendo um mês anterior. <a href="#" onclick="location.hash='';return false">Voltar ao atual</a></div>
   <div id="erro"></div>
   <nav class="chips" id="chips" aria-label="Combustíveis"></nav>
 </section>
@@ -302,7 +305,6 @@ const doHash=()=>{const h=location.hash.slice(1);return LISTA.xml.find(x=>x.ref.
     if(!xmls.length)throw new Error("Nenhum XML na pasta xml/.");
     LISTA={...j,xml:xmls};
     $("hist").innerHTML=xmls.map(x=>{const [a,m,d]=x.ref.split("-");return `<option value="${esc(x.nome)}">${d} ${MESES[+m-1]} de ${a}</option>`;}).join("");
-    $("histWrap").hidden=xmls.length<2;
     $("hist").onchange=()=>{const x=xmls.find(v=>v.nome===$("hist").value);location.hash=x===xmls[0]?"":x.ref.replace(/-/g,"");};
     addEventListener("hashchange",()=>{const x=doHash();if(x!==ATUAL)carregar(x);});
     await carregar(doHash());
