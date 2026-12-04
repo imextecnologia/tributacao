@@ -159,7 +159,7 @@ if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;})();
 <section class="card" id="outCard" hidden>
   <div class="card-h"><span class="step">3</span><div>
     <h2>Gerar arquivos</h2>
-    <p>Gere o XML, baixe e salve em <code>xml/</code> no repositório.</p>
+    <p>Gere o XML, baixe e salve em <code>xml/</code> no repositório. O histórico guarda só os últimos 3 meses: vigências mais antigas são removidas ao gerar.</p>
   </div></div>
   <div class="row">
     <button id="btnGen">Gerar XML</button>
@@ -255,6 +255,10 @@ const num=v=>{if(v===null||v===undefined||v==="")return null;const n=typeof v===
 const fmt=v=>{const n=num(v);if(n===null)return null;return String(+n.toFixed(4));};
 const same=(a,b)=>{const x=num(a),y=num(b);if(x===null||y===null)return x===y;return Math.abs(x-y)<1e-9;};
 function addDays(iso,d){const t=new Date(iso+"T12:00:00Z");t.setUTCDate(t.getUTCDate()+d);return t.toISOString().slice(0,10);}
+// soma n meses sem estourar o fim do mês (31/03 − 1 mês = 28/02)
+function addMeses(iso,n){const [y,m,d]=iso.split("-").map(Number),t=new Date(Date.UTC(y,m-1+n,1,12));
+  const ult=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0,12)).getUTCDate();t.setUTCDate(Math.min(d,ult));return t.toISOString().slice(0,10);}
+const MESES_HIST=3; // vigências que terminaram há mais de 3 meses são descartadas ao gerar
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 const escA=s=>esc(s).replace(/"/g,"&quot;");
 function updDtOld(){const v=$("dtIni").value;$("dtOld").textContent=v?`Blocos antigos que mudarem terminarão em ${addDays(v,-1).split("-").reverse().join("/")}`:"";}
@@ -634,7 +638,12 @@ function gerar(){
   const log=[];
   const combs=S.xml.combs.map(comb=>{
     const p=prodDe(comb);if(!p){log.push(`• ${comb.codigoANP}: não reconhecido — mantido sem alteração.`);return comb;}
-    const vs=vigsDe(p);if(!vs.length){log.push(`• ${p.nome}: sem bloco <tributos> — ignorado.`);return comb;}
+    const todas=vigsDe(p);if(!todas.length){log.push(`• ${p.nome}: sem bloco <tributos> — ignorado.`);return comb;}
+    // histórico: mantém só as vigências que terminam a partir de (início da nova vigência − 3 meses); nunca fica sem blocos
+    const corte=$("dtIni").value?addMeses($("dtIni").value,-MESES_HIST):"";
+    let vs=corte?todas.filter(v=>v.fim>=corte):todas;
+    if(!vs.length)vs=[todas[todas.length-1]];
+    const podadas=todas.length-vs.length;
     const out=[],notas=[],blocoDe=new Map();
     for(const v of vs){
       const estados=estadosDe(p,v),ant=out[out.length-1];
@@ -648,6 +657,7 @@ function gerar(){
       const s=[];if(v.estados0&&bl.estados!==v.estados0)s.push("valores alterados");
       if(bl.ini!==v.ini0||bl.fim!==v.fim0)s.push(`datas ${br(v.ini0)}–${br(v.fim0)} → ${br(bl.ini)}–${br(bl.fim)}`);
       if(s.length)notas.push(`vigência ${br(v.ini0)}: ${s.join(", ")}`);}
+    if(podadas)notas.push(`${podadas} vigência${podadas>1?"s":""} anterior${podadas>1?"es":""} a ${br(corte)} removida${podadas>1?"s":""} (histórico de ${MESES_HIST} meses)`);
     log.push(notas.length?`• ${p.nome}: ALTERADO — ${notas.join("; ")}.`:`• ${p.nome}: sem mudança — mantido.`);
     return {codigoANP:comb.codigoANP,tributos:out};
   });
