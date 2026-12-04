@@ -160,3 +160,4 @@ pre{background:var(--field);border:1px solid var(--line);border-radius:10px;padd
 @media (max-width:900px){.rodape-in{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.rodape-in{grid-template-columns:1fr;padding:36px 16px;gap:28px}.rodape nav{gap:14px}.rodape .slogan{font-size:16px}}
 
+.guard{margin-top:18px;display:grid;gap:16px}.guard[hidden]{display:none}

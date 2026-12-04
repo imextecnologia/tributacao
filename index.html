@@ -166,9 +166,25 @@ if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;})();
     <button class="sec" id="btnDlXml" disabled>Baixar XML</button>
     <button class="sec" id="btnDlXlsx" disabled>Baixar Excel</button>
     <button class="sec" id="btnCopy" disabled>Copiar XML</button>
+    <button id="btnGuardiao">Gerar atualização Guardião</button>
   </div>
   <div id="genMsg"></div>
   <pre id="xmlOut" hidden></pre>
+  <div id="guardiao" class="guard" hidden>
+    <div>
+      <label>Versão no banco do Guardião <input id="verGuardiao" type="number" min="1" step="1" style="max-width:140px"></label>
+      <span class="hint">Lembrada neste navegador; no mês seguinte já vem +1.</span>
+    </div>
+    <div>
+      <label>Script SQL (Guardião)<textarea id="sqlGuardiao" rows="8" readonly></textarea></label>
+      <div class="row" style="margin-top:8px"><button class="sec" id="btnCopySql" type="button">Copiar SQL</button></div>
+    </div>
+    <div>
+      <label>Aviso para os clientes (editável)<textarea id="avisoGuardiao" rows="14"></textarea></label>
+      <div class="row" style="margin-top:8px"><button class="sec" id="btnCopyAviso" type="button">Copiar aviso</button></div>
+    </div>
+    <div id="guardMsg"></div>
+  </div>
 </section>
 
 <section class="card sobre" aria-labelledby="sobre-t">
@@ -537,7 +553,7 @@ const ROTULO={federal:"Tributo federal",estadual:"ICMS",mistura:"% Mistura",aliq
 function abrirRevisao(origem){
   $("revCard").classList.remove("carregando");
   $("revCard").hidden=false;$("outCard").hidden=false;$("revInfo").textContent="origem: "+origem;
-  S.out=null;$("xmlOut").hidden=true;["btnDlXml","btnDlXlsx","btnCopy"].forEach(i=>$(i).disabled=true);msg("genMsg","");
+  S.out=null;$("xmlOut").hidden=true;$("guardiao").hidden=true;["btnDlXml","btnDlXlsx","btnCopy"].forEach(i=>$(i).disabled=true);msg("genMsg","");
   render();
 }
 function render(){
@@ -676,6 +692,64 @@ function vigPrincipal(p){
 const tag=()=>{const ds=PRODUTOS.map(vigPrincipal).filter(v=>v&&v.nova).map(v=>v.ini).sort();return (ds.length?ds[ds.length-1]:$("dtIni").value).replace(/-/g,"");};
 $("btnDlXml").onclick=()=>baixar(`TransparenciaTributos_${tag()}.xml`,new Blob([S.out],{type:"application/xml"}));
 $("btnCopy").onclick=async()=>{try{await navigator.clipboard.writeText(S.out);msg("genMsg","XML copiado.","ok");}catch(e){msg("genMsg","Não foi possível copiar; use Baixar XML.","warn");}};
+
+/* ---------- Guardião: script SQL + aviso ---------- */
+const VER_KEY="verGuardiao";
+function montarGuardiao(){
+  const v=parseInt($("verGuardiao").value,10);
+  if(!(v>0)){$("sqlGuardiao").value="";return;}
+  const xml=S.out.replace(/'/g,"''");
+  $("sqlGuardiao").value=`Update [Fiscal.DFe.NFe].XmlConfiguracaoTributos SET XmlConfiguracao = '${xml}' Where ID = 1;
+
+`+
+    `Update [Fiscal.DFe.NFe].XmlConfiguracaoTributosVersao set Versao = ${v} Where Id = 1;
+
+`+
+    `SELECT * FROM [Fiscal.DFe.NFe].XmlConfiguracaoTributosVersao
+`+
+    `SELECT Cast(XmlConfiguracao as XML), * FROM [Fiscal.DFe.NFe].XmlConfiguracaoTributos;
+`;
+}
+function montarAviso(){
+  const t=tag(),ver=`${t.slice(6,8)}/${t.slice(4,6)}/${t.slice(0,4)}`,v=$("verGuardiao").value;
+  $("avisoGuardiao").value=`:loudspeaker: **Atualização da Tabela de Tributos dos Combustíveis**
+
+`+
+    `A tabela foi atualizada para a **versão ${ver}**.
+:file_cabinet: Versão no banco do Guardião: **${v}**
+
+`+
+    `**Como atualizar**
+Façam a atualização automática por este caminho:
+\`POSTO → Cadastro TABELA ANP → F11\`
+
+`+
+    `:warning: **Atenção:** (edite aqui o aviso do mês, ou apague esta linha)
+
+`+
+    `:link: Fonte dos dados (Fecombustíveis): <https://www.fecombustiveis.org.br/tributacao>
+
+Qualquer dúvida, é só chamar! :slight_smile:`;
+}
+$("btnGuardiao").onclick=()=>{
+  try{
+    if(!S.out){const r=gerar();S.out=r.xml;$("xmlOut").hidden=false;$("xmlOut").textContent=r.xml;
+      ["btnDlXml","btnDlXlsx","btnCopy"].forEach(i=>$(i).disabled=false);}
+    let ult=parseInt(localStorage.getItem(VER_KEY),10);
+    if(!$("verGuardiao").value)$("verGuardiao").value=ult>0?ult+1:"";
+    $("guardiao").hidden=false;montarGuardiao();montarAviso();
+    if(!$("verGuardiao").value)msg("guardMsg","Informe a versão do Guardião.","warn");else msg("guardMsg","");
+  }catch(e){msg("genMsg",e.message,"bad");}
+};
+$("verGuardiao").oninput=()=>{if(S.out){montarGuardiao();montarAviso();msg("guardMsg","");}};
+async function copiarTxt(id,nome,salvar){
+  try{await navigator.clipboard.writeText($(id).value);
+    if(salvar){const v=parseInt($("verGuardiao").value,10);if(v>0)try{localStorage.setItem(VER_KEY,String(v));}catch(e){}}
+    msg("guardMsg",nome+" copiado.","ok");}
+  catch(e){$(id).select();msg("guardMsg","Não foi possível copiar automaticamente; texto selecionado, use Ctrl+C.","warn");}
+}
+$("btnCopySql").onclick=()=>copiarTxt("sqlGuardiao","SQL",true);
+$("btnCopyAviso").onclick=()=>copiarTxt("avisoGuardiao","Aviso",false);
 
 /* ---------- Excel ---------- */
 $("btnDlXlsx").onclick=()=>{
