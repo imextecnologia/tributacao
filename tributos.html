@@ -124,12 +124,15 @@ if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;})();
   <div class="ref">
     <strong>Referência: <span id="ref">carregando…</span></strong>
     <a class="btn-top" id="pdfLink" href="https://www.fecombustiveis.org.br/tributacao" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg><span class="txt">Baixar PDF da Fecombustíveis</span></a>
+    <label id="histWrap" hidden style="display:inline-flex;align-items:center;gap:8px;font-size:13px">Histórico
+      <select id="hist" style="width:auto;padding:6px 10px"></select></label>
   </div>
+  <div id="histAviso" class="msg warn" hidden style="margin-top:12px">Você está vendo um mês anterior. <a href="#" onclick="location.hash='';return false">Voltar ao atual</a></div>
   <div id="erro"></div>
   <nav class="chips" id="chips" aria-label="Combustíveis"></nav>
 </section>
 
-<section class="card">
+<section class="card" id="resumoCard">
   <div class="card-h"><div>
     <h2>Resumo – média Brasil</h2>
     <p>Quadro oficial de tributação publicado pela <a href="https://www.fecombustiveis.org.br/tributacao" target="_blank" rel="noopener">Fecombustíveis</a>, atualizado automaticamente.</p>
@@ -262,28 +265,46 @@ resumo();
 $("chips").innerHTML=chips(COMB);
 $("tabelas").innerHTML=COMB.map(p=>tabela(p,{},[])).join("");
 
-(async()=>{
+let LISTA=null,ATUAL=null;
+async function carregar(xml){
   try{
-    // no deploy a lista vem embutida no HTML (window.ARQUIVOS); localmente, do arquivos.json
-    let j=window.ARQUIVOS;
-    if(!j){const r=await fetch("arquivos.json",{cache:"no-store"});if(!r.ok)throw new Error("Lista de arquivos indisponível.");j=await r.json();}
-    const xml=(j.xml||[]).map(x=>({...x,ref:dataDoXml(x.nome)})).filter(x=>x.ref).sort((a,b)=>b.ref.localeCompare(a.ref))[0];
-    if(!xml)throw new Error("Nenhum XML na pasta xml/.");
+    $("erro").innerHTML="";
     const t=await (await fetch(encodeURI(xml.caminho))).text(); // sem no-store: reaproveita o <link rel=preload>
-
     const doc=new DOMParser().parseFromString(t,"application/xml");
     if(doc.getElementsByTagName("parsererror").length)throw new Error("XML inválido: "+xml.nome);
     const [a,m,d]=xml.ref.split("-");
     $("ref").textContent=`${d} ${MESES[+m-1]} de ${a}`;
     document.title=`Tributos dos Combustíveis por Estado – ${MESES[+m-1]}/${a} | Imex`;
     // PDF mais recente até a data do XML (o XML pode ser uma atualização no meio do mês, sem PDF próprio)
-    const pdf=(j.pdf||[]).map(x=>({...x,ref:dataDoPdf(x.nome)})).filter(x=>x.ref&&x.ref<=xml.ref).sort((a,b)=>b.ref.localeCompare(a.ref))[0];
+    const pdf=(LISTA.pdf||[]).map(x=>({...x,ref:dataDoPdf(x.nome)})).filter(x=>x.ref&&x.ref<=xml.ref).sort((a,b)=>b.ref.localeCompare(a.ref))[0];
     if(pdf){$("pdfLink").href=encodeURI(pdf.caminho);$("pdfLink").removeAttribute("target");$("pdfLink").setAttribute("download","");}
     const {out,msgs}=extrair(doc,xml.ref);
-    if(!PAINEL)try{const p=await fetch("painel.json",{cache:"no-store"});if(p.ok){PAINEL=await p.json();resumo();}}catch(e){}
+    const antigo=xml!==LISTA.xml[0];
+    $("histAviso").hidden=!antigo;$("resumoCard").hidden=antigo;
+    if(!antigo&&!PAINEL)try{const p=await fetch("painel.json",{cache:"no-store"});if(p.ok){PAINEL=await p.json();resumo();}}catch(e){}
     const lista=COMB.filter(p=>out[p.k]);
     $("chips").innerHTML=chips(lista);
     $("tabelas").innerHTML=lista.map(p=>tabela(p,out[p.k],msgs[p.k]||[])).join("");
+    $("hist").value=xml.nome;ATUAL=xml;
+  }catch(e){
+    $("ref").textContent="—";$("chips").innerHTML="";$("tabelas").innerHTML="";
+    $("erro").innerHTML=`<div class="msg bad"></div>`;$("erro").firstChild.textContent="Não foi possível carregar os dados: "+e.message;
+  }
+}
+const doHash=()=>{const h=location.hash.slice(1);return LISTA.xml.find(x=>x.ref.replace(/-/g,"")===h)||LISTA.xml[0];};
+(async()=>{
+  try{
+    // no deploy a lista vem embutida no HTML (window.ARQUIVOS); localmente, do arquivos.json
+    let j=window.ARQUIVOS;
+    if(!j){const r=await fetch("arquivos.json",{cache:"no-store"});if(!r.ok)throw new Error("Lista de arquivos indisponível.");j=await r.json();}
+    const xmls=(j.xml||[]).map(x=>({...x,ref:dataDoXml(x.nome)})).filter(x=>x.ref).sort((a,b)=>b.ref.localeCompare(a.ref));
+    if(!xmls.length)throw new Error("Nenhum XML na pasta xml/.");
+    LISTA={...j,xml:xmls};
+    $("hist").innerHTML=xmls.map(x=>{const [a,m,d]=x.ref.split("-");return `<option value="${esc(x.nome)}">${d} ${MESES[+m-1]} de ${a}</option>`;}).join("");
+    $("histWrap").hidden=xmls.length<2;
+    $("hist").onchange=()=>{const x=xmls.find(v=>v.nome===$("hist").value);location.hash=x===xmls[0]?"":x.ref.replace(/-/g,"");};
+    addEventListener("hashchange",()=>{const x=doHash();if(x!==ATUAL)carregar(x);});
+    await carregar(doHash());
   }catch(e){
     $("ref").textContent="—";$("chips").innerHTML="";$("tabelas").innerHTML="";
     $("erro").innerHTML=`<div class="msg bad"></div>`;$("erro").firstChild.textContent="Não foi possível carregar os dados: "+e.message;
